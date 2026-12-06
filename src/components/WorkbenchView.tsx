@@ -286,7 +286,7 @@ export function WorkbenchView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto self-start max-w-full">
+        <div className="cb-noscroll flex max-w-full items-center gap-1 self-start overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
           {(
             [
               { id: 'crypto', label: 'Crypto & PQ' },
@@ -301,7 +301,7 @@ export function WorkbenchView() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-2.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-xs ${
                 activeTab === tab.id
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-50 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'

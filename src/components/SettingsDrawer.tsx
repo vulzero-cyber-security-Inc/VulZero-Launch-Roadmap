@@ -4,6 +4,7 @@ import {
   Check,
   Database,
   Download,
+  FileText,
   Moon,
   RefreshCw,
   RotateCcw,
@@ -25,6 +26,7 @@ import {
   type PersistedWorkspaceState,
 } from '../lib/workspaceStorage';
 import { LAUNCH_MILESTONES, type LaunchMilestone } from '../data/roadmapData';
+import { exportRoadmapPdfReport } from '../lib/pdfReportExporter';
 
 export interface PaletteOptionItem {
   id: CorbelPalette;
@@ -73,6 +75,7 @@ export function SettingsDrawer({
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [confirmFactoryReset, setConfirmFactoryReset] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     setDraftApiUrl(apiBaseUrl);
@@ -136,6 +139,19 @@ export function SettingsDrawer({
     link.click();
     URL.revokeObjectURL(url);
     onToast('Workspace snapshot exported as JSON');
+  };
+
+  const handleExportPdfReport = async () => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      const { filename, pageCount } = await exportRoadmapPdfReport(milestones);
+      onToast(`Downloaded ${filename} (${pageCount} pages)`);
+    } catch {
+      onToast('Could not generate PDF report');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const handleImportFile = (e: ChangeEvent<HTMLInputElement>) => {
@@ -239,6 +255,7 @@ export function SettingsDrawer({
                 <div className="grid grid-cols-2 gap-2">
                   {paletteOptions.map((opt) => {
                     const active = opt.id === palette;
+                    const isBrand = opt.id === 'vulzero';
                     return (
                       <button
                         key={opt.id}
@@ -249,6 +266,8 @@ export function SettingsDrawer({
                           onToast(`Palette switched to ${opt.label}`);
                         }}
                         className={`flex items-center gap-2 rounded-[14px] p-2 text-xs font-semibold transition-all ${
+                          isBrand ? 'col-span-2' : ''
+                        } ${
                           active
                             ? 'bg-[var(--cb-glass-3)] shadow-[inset_0_0_0_1.5px_var(--cb-primary)]'
                             : 'bg-[var(--cb-well)] hover:bg-[var(--cb-glass-2)]'
@@ -263,6 +282,11 @@ export function SettingsDrawer({
                           ))}
                         </span>
                         <span className="truncate">{opt.label}</span>
+                        {isBrand && !active && (
+                          <span className="cb-faint ml-auto font-mono text-[10px] font-medium">
+                            Brand
+                          </span>
+                        )}
                         {active && (
                           <Check
                             size={13}
@@ -342,6 +366,17 @@ export function SettingsDrawer({
                     Leave blank to use the built-in Express Core Workbench API (<span className="font-mono">/api/*</span>), or enter your production API origin when connecting live fleet telemetry later.
                   </p>
                 </div>
+
+                {/* Branded Executive PDF Report Export */}
+                <button
+                  type="button"
+                  disabled={exportingPdf}
+                  onClick={handleExportPdfReport}
+                  className="cb-btn cb-btn-ink cb-btn-sm w-full rounded-[12px]"
+                >
+                  <FileText size={13} aria-hidden="true" />
+                  <span>{exportingPdf ? 'Generating PDF Report…' : 'Export Roadmap Status PDF'}</span>
+                </button>
 
                 {/* JSON Snapshot Export / Import */}
                 <div className="grid grid-cols-2 gap-2">

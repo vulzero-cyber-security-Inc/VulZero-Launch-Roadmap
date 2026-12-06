@@ -275,6 +275,17 @@
   --color-teal-800: #92400e;
   --color-teal-900: #78350f;
   --color-teal-950: #451a03;
+  --color-slate-50: #f7f8fa;
+  --color-slate-100: #eef0f3;
+  --color-slate-200: #dfe3e8;
+  --color-slate-300: #cbd2db;
+  --color-slate-400: #96a0ad;
+  --color-slate-500: #697381;
+  --color-slate-600: #4c5562;
+  --color-slate-700: #343b45;
+  --color-slate-800: #22262e;
+  --color-slate-900: #14171c;
+  --color-slate-950: #0c0d0f;
 }
 
 .cb[data-palette="vulzero"][data-theme="dark"] {
@@ -739,6 +750,17 @@
   .cb[data-theme="dark"] .cb-tip .is-down {
     color: #c22d34;
   }
+  .cb[data-palette="vulzero"][data-theme="dark"] .cb-tip {
+    background: #1b1f27;
+    color: #f4f6f8;
+    box-shadow: var(--cb-shadow-pop), inset 0 0 0 1px rgba(245, 158, 11, 0.34);
+  }
+  .cb[data-palette="vulzero"][data-theme="dark"] .cb-tip .is-up {
+    color: #6ee7b7;
+  }
+  .cb[data-palette="vulzero"][data-theme="dark"] .cb-tip .is-down {
+    color: #fca5a5;
+  }
   .cb-mesh i {
     position: absolute;
     border-radius: 50%;
@@ -853,6 +875,22 @@
     }
     .cb-tipr {
       display: none;
+    }
+  }
+  @media (max-width: 639.98px) {
+    .cb-dock-btn {
+      width: 38px;
+      height: 38px;
+    }
+    .cb-btn {
+      height: 36px;
+      padding: 0 13px;
+      font-size: 12.5px;
+    }
+    .cb-btn-sm {
+      height: 32px;
+      padding: 0 11px;
+      font-size: 12px;
     }
   }
   .cb-scroll {

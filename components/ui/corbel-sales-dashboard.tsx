@@ -326,11 +326,11 @@ export function Segmented<T extends string>({ items, value, onChange, label, sma
             aria-pressed={tabs ? undefined : on}
             tabIndex={tabs && !on ? -1 : 0}
             onClick={() => onChange(it.id)}
-            className={`relative z-[1] inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors ${small ? "h-7 px-[11px] text-xs" : "h-8 px-3.5 text-[12.5px]"} ${on ? "" : "cb-muted hover:text-[var(--cb-text)]"}`}
+            className={`relative z-[1] inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full font-semibold transition-colors ${small ? "h-7 px-2 text-[11px] sm:px-[11px] sm:text-xs" : "h-8 px-2.5 text-[11.5px] sm:px-3.5 sm:text-[12.5px]"} ${on ? "" : "cb-muted hover:text-[var(--cb-text)]"}`}
           >
             {it.label}
             {n !== undefined && (
-              <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] font-semibold leading-[18px] transition-colors ${on ? "bg-[var(--cb-primary-soft)] text-[var(--cb-primary-ink)]" : "cb-well cb-faint"}`}>{n}</span>
+              <span className={`min-w-4 rounded-full px-1 text-center text-[10.5px] font-semibold leading-[17px] transition-colors sm:min-w-5 sm:px-1.5 sm:text-[11px] sm:leading-[18px] ${on ? "bg-[var(--cb-primary-soft)] text-[var(--cb-primary-ink)]" : "cb-well cb-faint"}`}>{n}</span>
             )}
           </button>
         );
@@ -378,14 +378,15 @@ export function PillTabs<T extends string>({ items, value, onSelect, label, vari
     animate(l, L0, { duration: right ? 0.55 : 0.36, ease: right ? IN_OUT : [0.22, 1, 0.36, 1] });
     animate(r, R0, { duration: right ? 0.36 : 0.55, ease: right ? [0.22, 1, 0.36, 1] : IN_OUT });
   }, [value, reduce, l, r, t, b, op]);
-  useLayoutEffect(() => { place(true); }, [place]);
+  const labelSig = items.map((i) => `${i.id}:${i.label}`).join("|");
+  useLayoutEffect(() => { place(true); }, [place, labelSig]);
   useEffect(() => {
     const box = track.current;
     if (!box) return;
     const ro = new ResizeObserver(() => place(false));
     ro.observe(box);
     return () => ro.disconnect();
-  }, [place]);
+  }, [place, labelSig]);
   const ink = variant === "ink";
   const labelRow = (copy: boolean) =>
     items.map((it) => {
@@ -394,7 +395,7 @@ export function PillTabs<T extends string>({ items, value, onSelect, label, vari
         <>
           {it.label}
           {it.count ? (
-            <span className={`min-w-5 rounded-full px-1.5 text-center text-[11px] font-bold leading-4 ${copy ? (ink ? "bg-white/20 [.cb[data-theme=dark]_&]:bg-black/15" : "cb-well") : "cb-well"}`}>{it.count}</span>
+            <span className={`min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 sm:min-w-5 sm:px-1.5 sm:text-[11px] ${copy ? (ink ? "bg-white/20 [.cb[data-theme=dark]_&]:bg-black/15" : "cb-well") : "cb-well"}`}>{it.count}</span>
           ) : null}
           {it.locked ? <Lock size={12} strokeWidth={2.2} aria-hidden="true" className="-ml-0.5 flex-none opacity-55" /> : null}
           {it.trail}
@@ -402,7 +403,7 @@ export function PillTabs<T extends string>({ items, value, onSelect, label, vari
           {!copy && it.sr ? <span className="sr-only">{it.sr}</span> : null}
         </>
       );
-      const cls = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold ${ink ? "px-4 py-2.5 text-[13.5px]" : "px-[15px] py-2 text-[13.5px]"}`;
+      const cls = `inline-flex items-center gap-1 whitespace-nowrap rounded-full font-semibold sm:gap-1.5 ${ink ? "px-2.5 py-1.5 text-[12px] sm:px-3.5 sm:py-2 sm:text-[12.5px] xl:px-4 xl:py-2.5 xl:text-[13.5px]" : "px-2.5 py-1.5 text-[12px] sm:px-3.5 sm:py-2 sm:text-[13px] xl:px-[15px] xl:text-[13.5px]"}`;
       return copy ? (
         <span key={it.id} className={cls}>{inner}</span>
       ) : (
@@ -439,7 +440,7 @@ export function RiseTitle({ text }: { text: string }) {
   const words = text.split(" ");
   let n = 0;
   return (
-    <h1 aria-label={text} className="whitespace-nowrap text-[26px] font-semibold leading-[1.06] tracking-[-0.025em] lg:text-[clamp(26px,2.2vw,36px)]">
+    <h1 aria-label={text} className="text-balance text-[26px] font-semibold leading-[1.08] tracking-[-0.025em] lg:text-[clamp(26px,2.2vw,36px)]">
       {words.map((w, wi) => (
         <span key={`${text}-${wi}`} aria-hidden="true">
           <span className="inline-block overflow-hidden pb-[.08em] align-top -mb-[.08em]">

@@ -1,3 +1,5 @@
+import architectureHeroImg from '../assets/images/vulzero_architecture_hero_1796464231264.jpg';
+
 export type SectionId =
   | 'command'
   | 'overview'
@@ -84,7 +86,7 @@ export const ASSETS = {
   logo: '/assets/aistudio/vulzero_13521640.jpg',
   logoLight: '/assets/aistudio/vulzero-logo-light.png',
   logoDark: '/assets/aistudio/vulzero-logo-dark.png',
-  architectureHero: '/src/assets/images/vulzero_architecture_hero_1796464231264.jpg',
+  architectureHero: architectureHeroImg,
 };
 
 export type MilestoneStatus = 'Done' | 'In Progress' | 'Planned';

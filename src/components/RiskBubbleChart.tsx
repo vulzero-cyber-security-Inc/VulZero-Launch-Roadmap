@@ -92,6 +92,12 @@ export function RiskBubbleChart({
   const [width, setWidth] = useState<number>(760);
   const [hoveredRisk, setHoveredRisk] = useState<PositionedRisk | null>(null);
   const [showTooltipMitigation, setShowTooltipMitigation] = useState<boolean>(false);
+  const selectedIdRef = useRef<string | null>(selectedId);
+  const hasAnimatedEntranceRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   const cancelCloseTimer = useCallback(() => {
     if (closeTimerRef.current !== null) {
@@ -400,44 +406,40 @@ export function RiskBubbleChart({
       .attr('stroke', 'var(--vz-brand, #f59e0b)')
       .attr('stroke-width', 2)
       .attr('stroke-dasharray', '5 3')
-      .attr('opacity', (d) => (selectedId === d.id ? 0.95 : 0));
+      .attr('opacity', 0);
 
     // Main bubble circle (VulZero amber-orange for High, brushed metallic silver for Medium)
-    bubbleG
+    const mainCircles = bubbleG
       .append('circle')
       .attr('class', 'vz-main-circle')
-      .attr('r', 0)
       .attr('fill', (d) =>
         d.severity === 'High'
           ? 'var(--vz-high-fill, #ea580c)'
           : 'var(--vz-med-fill, #475569)'
       )
-      .attr('fill-opacity', (d) => {
-        if (!matchedIds.has(d.id)) return 0.14;
-        return selectedId === d.id ? 0.96 : 0.86;
-      })
       .attr('stroke', (d) =>
-        selectedId === d.id
-          ? 'var(--cb-text, #0c0d0f)'
-          : d.severity === 'High'
-            ? 'var(--vz-high-stroke, #9a3412)'
-            : 'var(--vz-med-stroke, #1e293b)'
+        d.severity === 'High'
+          ? 'var(--vz-high-stroke, #9a3412)'
+          : 'var(--vz-med-stroke, #1e293b)'
       )
-      .attr('stroke-width', (d) => (selectedId === d.id ? 2.5 : 1.75))
-      .attr('stroke-opacity', (d) => (matchedIds.has(d.id) ? 1 : 0.24))
-      .attr('filter', (d) =>
-        matchedIds.has(d.id) && (d.severity === 'High' || selectedId === d.id)
-          ? `url(#vz-glow-${glowFilterId})`
-          : null
-      )
-      .transition()
-      .duration(440)
-      .ease(d3.easeCubicOut)
-      .attr('r', (d) => d.r);
+      .attr('stroke-width', 1.75);
+
+    if (!hasAnimatedEntranceRef.current) {
+      hasAnimatedEntranceRef.current = true;
+      mainCircles
+        .attr('r', 0)
+        .transition()
+        .duration(440)
+        .ease(d3.easeCubicOut)
+        .attr('r', (d) => d.r);
+    } else {
+      mainCircles.attr('r', (d) => d.r);
+    }
 
     // Short risk ID inside bubble
     bubbleG
       .append('text')
+      .attr('class', 'vz-id-label')
       .attr('text-anchor', 'middle')
       .attr('dy', '0.35em')
       .attr('fill', (d) =>
@@ -449,7 +451,6 @@ export function RiskBubbleChart({
       .attr('font-size', width < 520 ? '10.5px' : '11.5px')
       .attr('font-weight', 700)
       .attr('pointer-events', 'none')
-      .attr('opacity', (d) => (matchedIds.has(d.id) ? 1 : 0.3))
       .text((d) => d.id.toUpperCase());
 
     // Edge-anchored Trend Arrow Badge perched at upper-right perimeter (-42 deg)
@@ -464,7 +465,6 @@ export function RiskBubbleChart({
         const dist = d.r + 1;
         return `translate(${(cosA * dist).toFixed(2)},${(sinA * dist).toFixed(2)})`;
       })
-      .attr('opacity', (d) => (matchedIds.has(d.id) ? 1 : 0.22))
       .attr('pointer-events', 'none');
 
     badgeG
@@ -487,6 +487,7 @@ export function RiskBubbleChart({
     if (width >= 540) {
       bubbleG
         .append('text')
+        .attr('class', 'vz-side-label')
         .attr('x', (d) => (d.cx > innerW * 0.66 ? -(d.r + 10) : d.r + badgeR + 6))
         .attr('y', 6)
         .attr('text-anchor', (d) => (d.cx > innerW * 0.66 ? 'end' : 'start'))
@@ -494,7 +495,6 @@ export function RiskBubbleChart({
         .attr('font-size', '11px')
         .attr('font-weight', 600)
         .attr('pointer-events', 'none')
-        .attr('opacity', (d) => (matchedIds.has(d.id) ? 0.92 : 0.2))
         .text((d) => (d.risk.length > 26 ? `${d.risk.slice(0, 24)}…` : d.risk));
     }
 
@@ -540,12 +540,12 @@ export function RiskBubbleChart({
       })
       .on('click', (_event, d) => {
         openTooltipFor(d);
-        onSelectRisk(selectedId === d.id ? null : d.id);
+        onSelectRisk(selectedIdRef.current === d.id ? null : d.id);
       })
       .on('keydown', (event: KeyboardEvent, d) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onSelectRisk(selectedId === d.id ? null : d.id);
+          onSelectRisk(selectedIdRef.current === d.id ? null : d.id);
         } else if (event.key === 'Escape') {
           cancelCloseTimer();
           setHoveredRisk(null);
@@ -553,8 +553,6 @@ export function RiskBubbleChart({
       });
   }, [
     allRisks,
-    matchedIds,
-    selectedId,
     width,
     height,
     onSelectRisk,
@@ -563,6 +561,61 @@ export function RiskBubbleChart({
     scheduleTooltipClose,
     cancelCloseTimer,
   ]);
+
+  // Reactive visual state update for filters & pinned selection without rebuilding the SVG
+  useEffect(() => {
+    const svgEl = svgRef.current;
+    if (!svgEl) return;
+    const svg = d3.select(svgEl);
+    const bubbles = svg.selectAll<SVGGElement, PositionedRisk>('.risk-bubble');
+
+    bubbles
+      .select<SVGCircleElement>('.vz-focus-ring')
+      .transition()
+      .duration(200)
+      .attr('opacity', (d) => (selectedId === d.id ? 0.95 : 0));
+
+    bubbles
+      .select<SVGCircleElement>('.vz-main-circle')
+      .attr('filter', (d) =>
+        matchedIds.has(d.id) && (d.severity === 'High' || selectedId === d.id)
+          ? `url(#vz-glow-${glowFilterId})`
+          : null
+      )
+      .transition()
+      .duration(220)
+      .attr('fill-opacity', (d) => {
+        if (!matchedIds.has(d.id)) return 0.14;
+        return selectedId === d.id ? 0.96 : 0.86;
+      })
+      .attr('stroke', (d) =>
+        selectedId === d.id
+          ? 'var(--cb-text, #0c0d0f)'
+          : d.severity === 'High'
+            ? 'var(--vz-high-stroke, #9a3412)'
+            : 'var(--vz-med-stroke, #1e293b)'
+      )
+      .attr('stroke-width', (d) => (selectedId === d.id ? 2.5 : 1.75))
+      .attr('stroke-opacity', (d) => (matchedIds.has(d.id) ? 1 : 0.24));
+
+    bubbles
+      .select<SVGTextElement>('.vz-id-label')
+      .transition()
+      .duration(200)
+      .attr('opacity', (d) => (matchedIds.has(d.id) ? 1 : 0.3));
+
+    bubbles
+      .select<SVGGElement>('.vz-trend-badge')
+      .transition()
+      .duration(200)
+      .attr('opacity', (d) => (matchedIds.has(d.id) ? 1 : 0.22));
+
+    bubbles
+      .select<SVGTextElement>('.vz-side-label')
+      .transition()
+      .duration(200)
+      .attr('opacity', (d) => (matchedIds.has(d.id) ? 0.92 : 0.2));
+  }, [matchedIds, selectedId, glowFilterId, width, height, allRisks]);
 
   const activeInspect =
     hoveredRisk ??

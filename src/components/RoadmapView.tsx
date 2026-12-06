@@ -29,14 +29,14 @@ export function RoadmapView({ selectedQuarterId, onSelectQuarter }: RoadmapViewP
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+        <div className="flex max-w-full flex-wrap items-center gap-2.5 sm:gap-3">
+          <div className="cb-noscroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
             {(['All', '2027', '2028'] as const).map((yr) => (
               <button
                 key={yr}
                 type="button"
                 onClick={() => setYearFilter(yr)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-2.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-xs ${
                   yearFilter === yr
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-50 shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
@@ -47,7 +47,7 @@ export function RoadmapView({ selectedQuarterId, onSelectQuarter }: RoadmapViewP
             ))}
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg">
+          <div className="cb-noscroll flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
             {(
               [
                 { id: 'focus', label: 'Quarter Inspector' },
@@ -59,7 +59,7 @@ export function RoadmapView({ selectedQuarterId, onSelectQuarter }: RoadmapViewP
                 key={mode.id}
                 type="button"
                 onClick={() => setViewMode(mode.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`cursor-pointer whitespace-nowrap shrink-0 rounded-md px-2.5 py-1.5 text-[11.5px] font-medium transition-colors sm:px-3 sm:text-xs ${
                   viewMode === mode.id
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-50 shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'

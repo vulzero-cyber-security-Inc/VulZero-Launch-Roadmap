@@ -6,6 +6,7 @@ import {
   Clock,
   Cpu,
   Download,
+  FileText,
   RotateCcw,
   Shield,
   Smartphone,
@@ -34,6 +35,8 @@ import {
   type LaunchMilestone,
   type SectionId,
 } from '../data/roadmapData';
+import { CommandHealthSummary } from './CommandHealthSummary';
+import { exportRoadmapPdfReport } from '../lib/pdfReportExporter';
 
 type FleetScope = 'all' | 'android' | 'ios';
 
@@ -788,6 +791,8 @@ export function VulZeroCommandView({
 }: VulZeroCommandViewProps) {
   const [scope, setScope] = useState<FleetScope>('all');
   const [exported, setExported] = useState(false);
+  const [pdfExporting, setPdfExporting] = useState(false);
+  const [pdfExported, setPdfExported] = useState(false);
   const [events, setEvents] = useState<FleetEvent[]>(INITIAL_EVENTS);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [backend, setBackend] = useState<LiveBackendSnapshot | null>(null);
@@ -865,6 +870,21 @@ export function VulZeroCommandView({
     onToast(`Exported vulzero-fleet-${scope}.csv`);
   };
 
+  const handleExportPdf = async () => {
+    if (pdfExporting) return;
+    setPdfExporting(true);
+    try {
+      const { filename, pageCount } = await exportRoadmapPdfReport(milestones);
+      setPdfExported(true);
+      window.setTimeout(() => setPdfExported(false), 1800);
+      onToast(`Downloaded ${filename} (${pageCount} pages)`);
+    } catch {
+      onToast('Could not generate PDF report');
+    } finally {
+      setPdfExporting(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {/* Control Strip: Fleet Scope + Live Backend Digest + Quick Actions */}
@@ -884,12 +904,12 @@ export function VulZeroCommandView({
           />
         </div>
 
-        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden">
+        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-xl:hidden">
           <Clock size={14} aria-hidden="true" />
           Policy v{backend?.policyVersion ?? 17} · {backend?.registeredApps ?? 4} Registry apps · X25519 + ML-KEM-768
         </p>
 
-        <div className="flex gap-2 max-sm:w-full">
+        <div className="flex flex-wrap gap-2 max-sm:w-full">
           <button
             type="button"
             className="cb-btn max-sm:flex-1"
@@ -900,7 +920,7 @@ export function VulZeroCommandView({
           </button>
           <button
             type="button"
-            className="cb-btn cb-btn-ink max-sm:flex-1"
+            className="cb-btn max-sm:flex-1"
             onClick={handleExportCsv}
           >
             <motion.span
@@ -914,8 +934,28 @@ export function VulZeroCommandView({
             </motion.span>
             Export CSV
           </button>
+          <button
+            type="button"
+            disabled={pdfExporting}
+            className="cb-btn cb-btn-ink max-sm:flex-1"
+            onClick={handleExportPdf}
+          >
+            <motion.span
+              key={String(pdfExported)}
+              initial={{ scale: 0.72 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 0.45, ease: BACK }}
+              className="inline-flex"
+            >
+              {pdfExported ? <Check size={15} aria-hidden="true" /> : <FileText size={15} aria-hidden="true" />}
+            </motion.span>
+            {pdfExporting ? 'Generating…' : 'Export PDF'}
+          </button>
         </div>
       </motion.div>
+
+      {/* High-Level Project Health, Active Risks & Upcoming Priority Milestones Summary */}
+      <CommandHealthSummary milestones={milestones} onNavigate={onNavigate} />
 
       {/* Milestone Completion Progress Strip (Synced live with Executive Overview) */}
       <Land i={0} className="cb-pane p-4 sm:p-5" label="Roadmap Milestone Progress">
@@ -953,7 +993,7 @@ export function VulZeroCommandView({
           />
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {milestones.map((m) => (
             <button
               key={m.id}

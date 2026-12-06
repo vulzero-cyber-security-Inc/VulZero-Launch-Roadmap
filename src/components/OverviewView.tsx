@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Check, ChevronDown, Minus, RotateCcw, Shield } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, FileText, Minus, RotateCcw, Shield } from 'lucide-react';
 import {
   ASSETS,
   LAUNCH_MILESTONES,
@@ -10,12 +11,14 @@ import {
   type MilestoneStatus,
   type SectionId,
 } from '../data/roadmapData';
+import { exportRoadmapPdfReport } from '../lib/pdfReportExporter';
 
 interface OverviewViewProps {
   milestones: LaunchMilestone[];
   onCycleMilestoneStatus: (id: string) => void;
   onResetMilestones: () => void;
   onNavigate: (section: SectionId, quarterId?: string) => void;
+  onToast?: (message: string) => void;
 }
 
 export function OverviewView({
@@ -23,13 +26,31 @@ export function OverviewView({
   onCycleMilestoneStatus,
   onResetMilestones,
   onNavigate,
+  onToast,
 }: OverviewViewProps) {
   const reduceMotion = useReducedMotion();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [pdfExporting, setPdfExporting] = useState(false);
+  const [pdfDone, setPdfDone] = useState(false);
   const [trackFilter, setTrackFilter] = useState<
     'All' | 'Consumer' | 'Platform' | 'Enterprise' | 'Compliance'
   >('All');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  const handleExportPdf = async () => {
+    if (pdfExporting) return;
+    setPdfExporting(true);
+    try {
+      const { filename, pageCount } = await exportRoadmapPdfReport(milestones);
+      setPdfDone(true);
+      window.setTimeout(() => setPdfDone(false), 1800);
+      onToast?.(`Downloaded ${filename} (${pageCount} pages)`);
+    } catch {
+      onToast?.('Could not generate PDF report');
+    } finally {
+      setPdfExporting(false);
+    }
+  };
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
@@ -55,16 +76,155 @@ export function OverviewView({
   const completionPct =
     totalMilestones > 0 ? Math.round((doneCount / totalMilestones) * 100) : 0;
 
-  // Track transitions to 'Done' so the progress bar grows with a kinetic pulse effect
+  // GSAP refs for smooth progress growth + pulse + theme-primary color-morph on 'Done'
+  const barTrackRef = useRef<HTMLDivElement>(null);
+  const fillRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const shimmerRef = useRef<HTMLSpanElement>(null);
+  const pctRef = useRef<HTMLSpanElement>(null);
   const prevDoneCountRef = useRef<number>(doneCount);
-  const [pulseCount, setPulseCount] = useState<number>(0);
+  const activeTlRef = useRef<gsap.core.Timeline | null>(null);
+  const hasMountedBarRef = useRef<boolean>(false);
 
   useEffect(() => {
-    if (doneCount > prevDoneCountRef.current) {
-      setPulseCount((c) => c + 1);
-    }
+    const fillEl = fillRef.current;
+    const trackEl = barTrackRef.current;
+    if (!fillEl || !trackEl) return;
+
+    const transitionedToDone = doneCount > prevDoneCountRef.current;
     prevDoneCountRef.current = doneCount;
-  }, [doneCount]);
+
+    if (!hasMountedBarRef.current) {
+      hasMountedBarRef.current = true;
+      gsap.set(fillEl, { width: `${completionPct}%` });
+      if (glowRef.current) {
+        gsap.set(glowRef.current, { width: `${completionPct}%`, opacity: 0 });
+      }
+      return;
+    }
+
+    activeTlRef.current?.kill();
+
+    if (reduceMotion) {
+      gsap.set(fillEl, { width: `${completionPct}%`, clearProps: 'backgroundColor,boxShadow,transform' });
+      if (glowRef.current) gsap.set(glowRef.current, { width: `${completionPct}%`, opacity: 0 });
+      return;
+    }
+
+    const styles = window.getComputedStyle(trackEl);
+    const themePrimary = styles.getPropertyValue('--cb-primary').trim() || '#e07000';
+    const themePrimaryLight = styles.getPropertyValue('--cb-primary-2').trim() || '#f59e0b';
+    const themeUp = styles.getPropertyValue('--cb-up').trim() || '#0f766e';
+    const themeText = styles.getPropertyValue('--cb-text').trim() || '#0c0d0f';
+
+    const tl = gsap.timeline({
+      defaults: { overwrite: 'auto' },
+    });
+    activeTlRef.current = tl;
+
+    // Always smoothly grow or shrink bar width
+    tl.to(
+      fillEl,
+      {
+        width: `${completionPct}%`,
+        duration: 0.72,
+        ease: 'power3.out',
+      },
+      0
+    );
+
+    if (transitionedToDone) {
+      // Soft color-morph transition using theme's primary palette + pulse surge
+      tl.fromTo(
+        fillEl,
+        {
+          backgroundColor: themeUp,
+          scaleY: 1,
+          boxShadow: `0 0 0px 0px ${themePrimaryLight}`,
+        },
+        {
+          backgroundColor: themePrimaryLight,
+          scaleY: 1.32,
+          boxShadow: `0 0 20px 3px ${themePrimaryLight}`,
+          duration: 0.3,
+          ease: 'power2.out',
+        },
+        0
+      ).to(
+        fillEl,
+        {
+          backgroundColor: themePrimary,
+          scaleY: 1,
+          boxShadow: `0 0 0px 0px transparent`,
+          duration: 0.62,
+          ease: 'power2.inOut',
+          clearProps: 'backgroundColor,boxShadow,transform',
+        },
+        0.3
+      );
+
+      // Soft outer halo bloom tinted in theme's primary color
+      if (glowRef.current) {
+        tl.fromTo(
+          glowRef.current,
+          {
+            width: `${completionPct}%`,
+            backgroundColor: themePrimaryLight,
+            scaleY: 1,
+            opacity: 0.65,
+          },
+          {
+            scaleY: 1.75,
+            opacity: 0,
+            duration: 0.85,
+            ease: 'power2.out',
+            clearProps: 'backgroundColor,transform',
+          },
+          0.04
+        );
+      }
+
+      // Luminous leading shimmer sweep across the growing bar
+      if (shimmerRef.current) {
+        tl.fromTo(
+          shimmerRef.current,
+          { xPercent: -120, opacity: 0.9 },
+          { xPercent: 280, opacity: 0, duration: 0.82, ease: 'power2.out' },
+          0.04
+        );
+      }
+
+      // Synchronized percentage readout color-morph & subtle pop
+      if (pctRef.current) {
+        tl.to(
+          pctRef.current,
+          {
+            scale: 1.16,
+            color: themePrimary,
+            duration: 0.24,
+            ease: 'power2.out',
+          },
+          0
+        ).to(
+          pctRef.current,
+          {
+            scale: 1,
+            color: themeText,
+            duration: 0.52,
+            ease: 'power2.inOut',
+            clearProps: 'color,transform',
+          },
+          0.26
+        );
+      }
+    } else if (glowRef.current) {
+      gsap.set(glowRef.current, { width: `${completionPct}%`, opacity: 0 });
+    }
+
+    return () => {
+      tl.kill();
+    };
+  }, [completionPct, doneCount, reduceMotion]);
 
   const isModified = milestones.some((m, idx) => m.status !== LAUNCH_MILESTONES[idx]?.status);
 
@@ -113,13 +273,26 @@ export function OverviewView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <button
               type="button"
               onClick={toggleExpandAll}
               className="cb-btn cb-btn-ghost cb-btn-sm whitespace-nowrap shrink-0"
             >
               <span>{allExpanded ? 'Collapse notes' : 'Expand all notes'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={pdfExporting}
+              onClick={handleExportPdf}
+              className="cb-btn cb-btn-sm whitespace-nowrap shrink-0"
+            >
+              {pdfDone ? (
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>{pdfExporting ? 'Generating…' : 'Export PDF'}</span>
             </button>
             {isModified && (
               <button
@@ -131,32 +304,19 @@ export function OverviewView({
                 <span>Reset</span>
               </button>
             )}
-            <motion.span
-              key={`pct-${pulseCount}`}
-              initial={false}
-              animate={
-                pulseCount > 0 && !reduceMotion
-                  ? {
-                      scale: [1, 1.18, 1],
-                      color: [
-                        'var(--cb-text)',
-                        'var(--vz-brand, #f59e0b)',
-                        'var(--cb-text)',
-                      ],
-                    }
-                  : undefined
-              }
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="text-2xl font-bold font-mono tabular-nums origin-right inline-block"
+            <span
+              ref={pctRef}
+              className="ml-1 text-2xl font-bold font-mono tabular-nums origin-right inline-block"
             >
               {completionPct}%
-            </motion.span>
+            </span>
           </div>
         </div>
 
-        {/* Visual Progress Bar Track with Smooth Growth + Luminous Pulse on 'Done' */}
+        {/* Visual Progress Bar Track with GSAP Smooth Growth, Pulse & Theme Primary Color-Morph */}
         <div className="relative py-1">
           <div
+            ref={barTrackRef}
             role="progressbar"
             aria-label="Completed milestones percentage"
             aria-valuenow={completionPct}
@@ -164,61 +324,29 @@ export function OverviewView({
             aria-valuemax={100}
             className="relative h-3 w-full rounded-full bg-[var(--cb-well)] shadow-[inset_0_0_0_1px_var(--cb-line)] overflow-visible"
           >
-            <motion.div
-              initial={false}
-              animate={{ width: `${completionPct}%` }}
-              transition={
-                reduceMotion
-                  ? { duration: 0.01 }
-                  : { duration: 0.68, ease: [0.16, 1, 0.3, 1] }
-              }
-              className="relative h-full rounded-full overflow-hidden"
-              style={{
-                background:
-                  'linear-gradient(90deg, var(--cb-primary-ink) 0%, var(--cb-primary) 55%, var(--vz-brand, #f59e0b) 100%)',
-              }}
-            >
-              {/* Kinetic Surge Pulse Layer when a milestone becomes 'Done' */}
-              {pulseCount > 0 && !reduceMotion && (
-                <motion.span
-                  key={`pulse-wave-${pulseCount}`}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%)',
-                  }}
-                  initial={{ x: '-110%', opacity: 0.95 }}
-                  animate={{ x: '260%', opacity: 0 }}
-                  transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-                />
-              )}
-            </motion.div>
+            {/* Outer Theme-Primary Glow Halo */}
+            <div
+              ref={glowRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 rounded-full opacity-0 blur-[3px]"
+            />
 
-            {/* Outer Amber Glow Pulse Ring synchronized with 'Done' transition */}
-            {pulseCount > 0 && !reduceMotion && completionPct > 0 && (
-              <motion.div
-                key={`pulse-glow-${pulseCount}`}
+            {/* Main GSAP-Animated Bar Fill */}
+            <div
+              ref={fillRef}
+              className="relative h-full rounded-full overflow-hidden bg-[var(--cb-primary)] origin-left"
+              style={{ width: `${completionPct}%` }}
+            >
+              <span
+                ref={shimmerRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 rounded-full"
-                style={{ width: `${completionPct}%` }}
-                initial={{
-                  scaleY: 1,
-                  opacity: 0.85,
-                  boxShadow: '0 0 0 0 rgba(245, 158, 11, 0.65)',
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full opacity-0"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%)',
                 }}
-                animate={{
-                  scaleY: [1, 1.45, 1],
-                  opacity: [0.85, 1, 0],
-                  boxShadow: [
-                    '0 0 0 0 rgba(245, 158, 11, 0.55)',
-                    '0 0 18px 4px rgba(245, 158, 11, 0.55)',
-                    '0 0 26px 8px rgba(245, 158, 11, 0)',
-                  ],
-                }}
-                transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
               />
-            )}
+            </div>
           </div>
         </div>
 

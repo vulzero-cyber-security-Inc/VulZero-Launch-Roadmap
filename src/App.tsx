@@ -538,6 +538,8 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setBellOpen(false);
+                  setSettingsOpen(false);
+                  setMoreMenuOpen(false);
                   setPaletteOpen((o) => !o);
                 }}
                 aria-expanded={paletteOpen}
@@ -553,6 +555,8 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setPaletteOpen(false);
+                  setSettingsOpen(false);
+                  setMoreMenuOpen(false);
                   setBellOpen((o) => !o);
                 }}
                 aria-expanded={bellOpen}
@@ -622,6 +626,7 @@ export default function App() {
                       <div className="grid grid-cols-2 gap-2">
                         {PALETTE_OPTIONS.map((opt) => {
                           const active = opt.id === palette;
+                          const isBrand = opt.id === 'vulzero';
                           return (
                             <button
                               key={opt.id}
@@ -631,8 +636,10 @@ export default function App() {
                                 toast(`Palette switched to ${opt.label}`);
                               }}
                               className={`flex items-center gap-2 rounded-[14px] p-2 text-xs font-semibold transition-all ${
+                                isBrand ? 'col-span-2' : ''
+                              } ${
                                 active
-                                  ? 'bg-[var(--cb-glass-3)] shadow-[inset_0_0_0_1.5px_var(--cb-text)]'
+                                  ? 'bg-[var(--cb-glass-3)] shadow-[inset_0_0_0_1.5px_var(--cb-primary)]'
                                   : 'bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line-2)] hover:bg-[var(--cb-glass-3)]'
                               }`}
                             >
@@ -645,6 +652,11 @@ export default function App() {
                                 ))}
                               </span>
                               <span>{opt.label}</span>
+                              {isBrand && (
+                                <span className="cb-faint ml-auto font-mono text-[10px] font-medium">
+                                  Brand
+                                </span>
+                              )}
                             </button>
                           );
                         })}
@@ -718,7 +730,7 @@ export default function App() {
 
           {/* Floating Glass Top Bar with Official VulZero Logo + Sliding Ink Pill Tabs + Live Search */}
           <motion.header
-            className="grid grid-cols-[auto_1fr] items-center gap-3.5 px-4 pb-3 pt-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-5 lg:pb-5 lg:pl-[100px] lg:pr-7 lg:pt-[20px]"
+            className="relative z-30 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2.5 px-3.5 pb-3 pt-3.5 sm:px-6 lg:pl-[96px] lg:pr-7 xl:grid-cols-[auto_1fr_auto] xl:gap-5 xl:pb-5 xl:pt-[20px]"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: EXPO }}
@@ -728,7 +740,7 @@ export default function App() {
               type="button"
               onClick={() => navigateTo('command')}
               aria-label="VulZero Fleet Command"
-              className="inline-flex min-w-0 items-center gap-2.5 rounded-[12px] py-1 text-left transition-opacity hover:opacity-90"
+              className="inline-flex min-w-0 items-center gap-2 rounded-[12px] py-1 text-left transition-opacity hover:opacity-90"
             >
               {!logoFailed ? (
                 <img
@@ -736,77 +748,79 @@ export default function App() {
                   alt="VulZero"
                   referrerPolicy="no-referrer"
                   onError={() => setLogoFailed(true)}
-                  className="h-8 w-auto max-w-[164px] shrink-0 object-contain object-left select-none sm:h-9"
+                  className="h-7 w-auto max-w-[132px] shrink-0 object-contain object-left select-none sm:h-8 sm:max-w-[154px] xl:h-9 xl:max-w-[164px]"
                 />
               ) : (
-                <span className="flex items-center gap-2.5">
-                  <span className="grid h-9 w-9 flex-none place-items-center rounded-[12px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
-                    <Shield size={18} />
+                <span className="flex items-center gap-2">
+                  <span className="grid h-8 w-8 flex-none place-items-center rounded-[11px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] sm:h-9 sm:w-9 sm:rounded-[12px]">
+                    <Shield size={17} />
                   </span>
-                  <span className="text-[17px] font-bold tracking-[-0.02em]">VulZero</span>
+                  <span className="text-[16px] font-bold tracking-[-0.02em] sm:text-[17px]">VulZero</span>
                 </span>
               )}
             </button>
 
-            {/* Centered Kinetic Ink Pill Tabs */}
-            <div data-vz-popover="" className="relative hidden min-w-0 justify-self-center lg:block">
-              <PillTabs<SectionId | 'more'>
-                variant="ink"
-                label="Primary sections"
-                value={topTabValue}
-                onSelect={(v) => {
-                  if (v === 'more') {
-                    setMoreMenuOpen((o) => !o);
-                    return;
-                  }
-                  navigateTo(v);
-                }}
-                items={topTabItems}
-              />
+            {/* Kinetic Ink Pill Tabs — Always Visible & Responsive Across Mobile, Tablet, Laptop & Desktop */}
+            <div className="order-3 col-span-2 flex w-full min-w-0 justify-start sm:justify-center xl:order-none xl:col-span-1 xl:w-auto xl:justify-self-center">
+              <div data-vz-popover="" className="relative inline-flex max-w-full min-w-0">
+                <PillTabs<SectionId | 'more'>
+                  variant="ink"
+                  label="Primary sections"
+                  value={topTabValue}
+                  onSelect={(v) => {
+                    if (v === 'more') {
+                      setMoreMenuOpen((o) => !o);
+                      return;
+                    }
+                    navigateTo(v);
+                  }}
+                  items={topTabItems}
+                />
 
-              <AnimatePresence>
-                {moreMenuOpen && (
-                  <motion.div
-                    id="vz-more-menu"
-                    className="cb-float absolute right-0 top-[calc(100%+10px)] z-50 w-[264px] rounded-[20px] p-1.5"
-                    initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.14 } }}
-                    transition={{ duration: 0.28, ease: BACK }}
-                    style={{ transformOrigin: 'top right' }}
-                  >
-                    <ul className="m-0 grid list-none gap-0.5 p-0">
-                      {MORE_SECTIONS.map((id) => {
-                        const nav = NAV_ITEMS.find((n) => n.id === id)!;
-                        const active = activeSection === id;
-                        return (
-                          <li key={id}>
-                            <button
-                              type="button"
-                              aria-current={active ? 'page' : undefined}
-                              onClick={() => navigateTo(id)}
-                              className={`flex w-full flex-col rounded-[14px] px-3 py-2 text-left transition-colors ${
-                                active
-                                  ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]'
-                                  : 'hover:bg-[var(--cb-well)]'
-                              }`}
-                            >
-                              <span className="text-[13.5px] font-semibold">{nav.label}</span>
-                              <span
-                                className={`truncate text-[11.5px] ${
-                                  active ? 'opacity-75' : 'cb-faint'
+                <AnimatePresence>
+                  {moreMenuOpen && (
+                    <motion.div
+                      id="vz-more-menu"
+                      className="cb-float absolute right-0 top-[calc(100%+10px)] z-50 w-[min(264px,calc(100vw-24px))] rounded-[20px] p-1.5"
+                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.14 } }}
+                      transition={{ duration: 0.28, ease: BACK }}
+                      style={{ transformOrigin: 'top right' }}
+                    >
+                      <ul className="m-0 grid list-none gap-0.5 p-0">
+                        {MORE_SECTIONS.map((id) => {
+                          const nav = NAV_ITEMS.find((n) => n.id === id)!;
+                          const active = activeSection === id;
+                          return (
+                            <li key={id}>
+                              <button
+                                type="button"
+                                aria-current={active ? 'page' : undefined}
+                                onClick={() => navigateTo(id)}
+                                className={`flex w-full flex-col rounded-[14px] px-3 py-2 text-left transition-colors ${
+                                  active
+                                    ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]'
+                                    : 'hover:bg-[var(--cb-well)]'
                                 }`}
                               >
-                                {nav.summary}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                                <span className="text-[13px] font-semibold sm:text-[13.5px]">{nav.label}</span>
+                                <span
+                                  className={`truncate text-[11px] sm:text-[11.5px] ${
+                                    active ? 'opacity-75' : 'cb-faint'
+                                  }`}
+                                >
+                                  {nav.summary}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
 
             {/* Right: Live ⌘K Search */}
@@ -814,7 +828,7 @@ export default function App() {
               <div className="relative flex items-center">
                 <Search
                   size={15}
-                  className="cb-faint pointer-events-none absolute left-3.5"
+                  className="cb-faint pointer-events-none absolute left-3"
                   aria-hidden="true"
                 />
                 <input
@@ -824,14 +838,14 @@ export default function App() {
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search specs, KPIs... (⌘K)"
+                  placeholder="Search... (⌘K)"
                   aria-label="Search VulZero roadmap and engines"
-                  className="cb-input h-[38px] w-44 rounded-full pl-9 pr-3 text-xs sm:w-56 md:w-64 sm:text-[13px]"
+                  className="cb-input h-[36px] w-[min(176px,48vw)] rounded-full pl-8 pr-3 text-xs sm:h-[38px] sm:w-52 sm:pl-9 sm:text-[13px] md:w-60 xl:w-64"
                 />
               </div>
 
               {searchFocused && searchQuery.trim().length > 0 && (
-                <div className="cb-float absolute right-0 mt-2 z-50 w-80 sm:w-96 overflow-hidden rounded-[20px]">
+                <div className="cb-float absolute right-0 z-50 mt-2 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[20px]">
                   {searchResults.length === 0 ? (
                     <div className="cb-muted p-4 text-xs">
                       No matching specifications or milestones found for &ldquo;{searchQuery}&rdquo;.
@@ -911,6 +925,7 @@ export default function App() {
                     onCycleMilestoneStatus={cycleMilestoneStatus}
                     onResetMilestones={resetMilestones}
                     onNavigate={navigateTo}
+                    onToast={toast}
                   />
                 )}
                 {activeSection === 'workbench' && <WorkbenchView />}
@@ -934,7 +949,7 @@ export default function App() {
               <p className="cb-faint text-xs">
                 VulZero Launch Roadmap &amp; Core Workbench · Q1 2027 – Q4 2028 · Android 14–16 &amp; iOS 18–19
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {prevNavItem && (
                   <button
                     type="button"
