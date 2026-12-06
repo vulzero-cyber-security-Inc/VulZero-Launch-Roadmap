@@ -1,0 +1,6 @@
+{
+  "name": "VulZero Launch Roadmap",
+  "description": "Launch roadmap, platform engineering specification, post-quantum architecture, and operational readiness plan for VulZero (Q1 2027 – Q4 2028).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
